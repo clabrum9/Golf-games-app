@@ -6,251 +6,636 @@
 <meta name="theme-color" content="#065f46">
 <title>Golf Games</title>
 <script src="https://cdn.tailwindcss.com"></script>
+
 <style>
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-input,select,button{font-size:16px}
+body{
+margin:0;
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
+}
+
+input,select,button{
+font-size:16px
+}
 </style>
 </head>
 
 <body class="bg-emerald-950">
+
 <div id="app"></div>
 
 <script>
+
 const SUPABASE_URL='https://ujyrhvgzbjaxppbvqjup.supabase.co';
+
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVqeXJodmd6YmpheHBwYnZxanVwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MjMyNjQwMzksImV4cCI6MjAzODg0MDAzOX0.YRQE5J5z9xKaRxwN3q8gZ8L3m_qK9pL2rN7sK3vQ8B4';
 
+
 const COURSES={
+
 "Hidden Valley":{
 location:"Sandy, UT",
-tees:["Black","Blue","White","Gold"],
-nines:["Mountain","Valley","Lakes"],
-par:[4,4,3,4,5,3,4,4,5,4,4,3,4,5,3,4,4,5]
+
+tees:[
+"Black",
+"Blue",
+"White",
+"Gold",
+"Silver"
+],
+
+nines:[
+"Mountain",
+"Lake",
+"Valley"
+],
+
+nineData:{
+
+Mountain:{
+
+par:[
+5,4,4,3,4,4,4,5,3
+],
+
+firstHcp:[
+3,15,7,11,1,13,5,17,9
+],
+
+secondHcp:[
+4,16,8,12,2,14,6,18,10
+]
+
 },
+
+Lake:{
+
+par:[
+5,3,4,4,4,4,3,4,5
+],
+
+firstHcp:[
+15,17,5,7,1,9,13,3,11
+],
+
+secondHcp:[
+16,18,6,8,2,10,14,4,12
+]
+
+},
+
+Valley:{
+
+par:[
+4,4,4,3,5,4,4,3,5
+],
+
+firstHcp:[
+7,9,1,13,5,15,17,11,3
+],
+
+secondHcp:[
+8,10,2,14,6,16,18,12,4
+]
+
+}
+
+}
+
+},
+
+
 "Talons Cove":{
 location:"Saratoga Springs, UT",
 tees:["Black","Gold","Silver","White"],
-par:[4,4,3,4,5,3,4,4,5,4,4,3,4,5,3,4,4,5]
+par:[
+4,4,3,4,5,3,4,4,5,
+4,4,3,4,5,3,4,4,5
+]
 },
+
+
 "Riverbend":{
 location:"Riverton, UT",
 tees:["Blue","White","Mens","Ladies"],
-par:[4,4,3,4,5,3,4,4,5,4,4,3,4,5,3,4,4,5]
+par:[
+4,4,3,4,5,3,4,4,5,
+4,4,3,4,5,3,4,4,5
+]
 },
+
+
 "Mountain Dell Canyon":{
 location:"Salt Lake City, UT",
 tees:["Blue","White"],
-par:[4,4,3,4,5,3,4,4,5,4,4,3,4,5,3,4,4,5]
+par:[
+4,4,3,4,5,3,4,4,5,
+4,4,3,4,5,3,4,4,5
+]
 },
+
+
 "Mountain Dell Lake":{
 location:"Salt Lake City, UT",
 tees:["Blue","White"],
-par:[4,4,3,4,5,3,4,4,5,4,4,3,4,5,3,4,4,5]
+par:[
+4,4,3,4,5,3,4,4,5,
+4,4,3,4,5,3,4,4,5
+]
 }
+
 };
+
 
 const HCP={
-1:7,2:13,3:15,4:17,5:9,6:3,7:1,8:11,9:5,
-10:2,11:8,12:10,13:12,14:6,15:14,16:16,17:4,18:18
+
+1:7,
+2:13,
+3:15,
+4:17,
+5:9,
+6:3,
+7:1,
+8:11,
+9:5,
+
+10:2,
+11:8,
+12:10,
+13:12,
+14:6,
+15:14,
+16:16,
+17:4,
+18:18
+
 };
 
+
 const state={
+
 screen:"menu",
+
 players:[],
+
 course:"",
+
 tees:"",
+
 firstNine:"",
+
 secondNine:"",
+
 baseBet:2,
+
 banker:null,
+
 hole:1,
+
 scores:{},
+
 doubles:{},
+
 wins:{},
+
 losses:{},
+
 money:{},
+
 bankerHistory:{}
+
 };
+
 
 const app=document.getElementById("app");
 
+
+function holeHandicap(hole){
+
+if(state.course==="Hidden Valley"){
+
+let nineName=
+hole<=9
+?state.firstNine
+:state.secondNine;
+
+let data=
+COURSES["Hidden Valley"].nineData[nineName];
+
+if(!data)return 0;
+
+let index=(hole-1)%9;
+
+return hole<=9
+?data.firstHcp[index]
+:data.secondHcp[index];
+
+}
+
+return HCP[hole]||0;
+
+}
+
+
+
 function strokes(player,banker,hole){
-let diff=Math.ceil(Number(player)-Number(banker));
+
+let diff=
+Math.ceil(
+Number(player)-Number(banker)
+);
+
 if(diff<=0)return 0;
 
-let rating=HCP[hole]||0;
+
+let rating=
+holeHandicap(hole);
+
 let s=0;
 
-if(diff>=18)s++;
 
-let rem=diff-18;
-if(rem>0&&rating<=rem)s++;
+if(diff>=18)
+s++;
 
-let third=diff-36;
-if(third>0&&rating<=third)s++;
 
-if(diff<18&&rating<=diff)s++;
+let rem=
+diff-18;
+
+if(
+rem>0 &&
+rating<=rem
+)
+s++;
+
+
+let third=
+diff-36;
+
+if(
+third>0 &&
+rating<=third
+)
+s++;
+
+
+if(
+diff<18 &&
+rating<=diff
+)
+s++;
+
 
 return s;
+
 }
+
+
 
 function par(){
-return COURSES[state.course]?.par[(state.hole-1)%18]||4;
+
+if(state.course==="Hidden Valley"){
+
+let nineName=
+state.hole<=9
+?state.firstNine
+:state.secondNine;
+
+let data=
+COURSES["Hidden Valley"].nineData[nineName];
+
+if(!data)
+return 4;
+
+return data.par[
+(state.hole-1)%9
+];
+
 }
+
+return COURSES[state.course]?.par[
+(state.hole-1)%18
+]||4;
+
+}
+
+
 
 function displayHole(){
-return state.course==="Hidden Valley"?
-((state.hole-1)%9)+1:
-state.hole;
+
+return state.course==="Hidden Valley"
+?((state.hole-1)%9)+1
+:state.hole;
+
 }
+
+
 
 function nine(){
-if(state.course!=="Hidden Valley")return "";
-return state.hole<=9?state.firstNine:state.secondNine;
+
+if(
+state.course!=="Hidden Valley"
+)
+return "";
+
+return state.hole<=9
+?state.firstNine
+:state.secondNine;
+
 }
+
+
 
 function money(v){
+
 v=Number(v||0);
-return (v<0?"-":"")+"$"+Math.abs(v);
+
+return(
+v<0?"-":""
+)+"$"+Math.abs(v);
+
 }
 
-function results(){
-let banker=state.players.find(p=>p.id===state.banker);
-if(!banker)return [];
 
-let bankerScore=state.scores[state.banker]?.[state.hole];
-if(bankerScore==null)return [];
+
+function results(){
+
+let banker=
+state.players.find(
+p=>p.id===state.banker
+);
+
+if(!banker)
+return [];
+
+
+let bankerScore=
+state.scores[state.banker]?.[
+state.hole
+];
+
+if(bankerScore==null)
+return [];
+
 
 let P=par();
+
 let out=[];
+
 
 state.players.forEach(p=>{
 
-if(p.id===state.banker)return;
+if(
+p.id===state.banker
+)
+return;
 
-let ps=state.scores[p.id]?.[state.hole];
-if(ps==null)return;
 
-let pStroke=strokes(p.handicap,banker.handicap,state.hole);
-let bStroke=strokes(banker.handicap,p.handicap,state.hole);
+let ps=
+state.scores[p.id]?.[
+state.hole
+];
 
-let pn=Number(ps)-pStroke;
-let bn=Number(bankerScore)-bStroke;
+if(ps==null)
+return;
 
-let push=pn===bn;
-let won=pn<bn;
 
-let amount=Number(state.baseBet)||2;
+let pStroke=
+strokes(
+p.handicap,
+banker.handicap,
+state.hole
+);
 
-if(state.doubles[state.hole]?.banker)
-amount*=P===3?3:2;
 
-if(state.doubles[state.hole]?.[p.id])
-amount*=P===3?3:2;
+let bStroke=
+strokes(
+banker.handicap,
+p.handicap,
+state.hole
+);
+
+
+let pn=
+Number(ps)-pStroke;
+
+let bn=
+Number(bankerScore)-bStroke;
+
+
+let push=
+pn===bn;
+
+let won=
+pn<bn;
+
+
+let amount=
+Number(state.baseBet)||2;
+
+
+if(
+state.doubles[state.hole]?.banker
+)
+
+amount*=
+P===3?3:2;
+
+
+if(
+state.doubles[state.hole]?.[p.id]
+)
+
+amount*=
+P===3?3:2;
+
 
 if(!push){
 
-let winningScore=won?Number(ps):Number(bankerScore);
-let rel=winningScore-P;
+let winningScore=
+won
+?Number(ps)
+:Number(bankerScore);
 
-if(rel===-2)amount*=3;
-else if(rel===-1)amount*=2;
+
+let rel=
+winningScore-P;
+
+
+if(rel===-2)
+
+amount*=3;
+
+
+else if(rel===-1)
+
+amount*=2;
 
 }
+
 
 out.push({
+
 player:p,
+
 won,
+
 push,
+
 amount
+
 });
 
 });
+
 
 return out;
+
 }
+
+
 
 function menu(){
 
 app.innerHTML=`
-<main class="min-h-screen bg-gradient-to-br from-emerald-900 via-green-800 to-emerald-900 p-4 flex items-center justify-center">
+
+<main
+class="min-h-screen bg-gradient-to-br from-emerald-900 via-green-800 to-emerald-900 p-4 flex items-center justify-center"
+>
 
 <div class="max-w-lg w-full">
 
-<div class="text-6xl text-center mb-2">⛳</div>
+<div class="text-6xl text-center mb-2">
+⛳
+</div>
 
-<h1 class="text-4xl font-black text-white text-center mb-8">
+<h1
+class="text-4xl font-black text-white text-center mb-8"
+>
 Golf Games
 </h1>
 
-<button id="banker"
-class="w-full bg-blue-600 text-white p-4 rounded-xl font-bold text-lg shadow-lg">
+<button
+id="banker"
+class="w-full bg-blue-600 text-white p-4 rounded-xl font-bold text-lg shadow-lg"
+>
 🏦 Banker
 </button>
 
 </div>
+
 </main>
+
 `;
 
-document.getElementById("banker").onclick=()=>{
+
+document.getElementById(
+"banker"
+).onclick=()=>{
+
 state.screen="setup";
+
 render();
+
 };
 
 }
 
+
+
 function setup(){
 
-let c=COURSES[state.course];
+let c=
+COURSES[state.course];
+
 
 app.innerHTML=`
-<main class="min-h-screen bg-gradient-to-br from-emerald-900 via-green-800 to-emerald-900 p-4">
+
+<main
+class="min-h-screen bg-gradient-to-br from-emerald-900 via-green-800 to-emerald-900 p-4"
+>
 
 <div class="max-w-lg mx-auto">
 
-<button id="back" class="text-emerald-200 mb-6">
+
+<button
+id="back"
+class="text-emerald-200 mb-6"
+>
 ← Back
 </button>
 
-<h2 class="text-3xl font-black text-white mb-6">
+
+<h2
+class="text-3xl font-black text-white mb-6"
+>
 🏦 Setup
 </h2>
 
-<div class="space-y-4 bg-white/10 p-6 rounded-2xl">
+
+<div
+class="space-y-4 bg-white/10 p-6 rounded-2xl"
+>
+
 
 <div>
 
-<label class="text-xs text-emerald-200 font-bold uppercase">
+<label
+class="text-xs text-emerald-200 font-bold uppercase"
+>
 Course
 </label>
 
-<select id="course"
-class="w-full p-3 rounded-lg bg-white font-bold">
 
-<option value="">Select course</option>
+<select
+id="course"
+class="w-full p-3 rounded-lg bg-white font-bold"
+>
+
+<option value="">
+Select course
+</option>
 
 ${Object.keys(COURSES).map(x=>
-`<option ${x===state.course?"selected":""}>${x}</option>`
+
+`<option
+${x===state.course?"selected":""}
+>
+${x}
+</option>`
+
 ).join("")}
 
 </select>
 
 </div>
+
 
 ${c?`
 
 <div>
 
-<label class="text-xs text-emerald-200 font-bold uppercase">
+<label
+class="text-xs text-emerald-200 font-bold uppercase"
+>
 Tees
 </label>
 
-<select id="tees"
-class="w-full p-3 rounded-lg bg-white font-bold">
+<select
+id="tees"
+class="w-full p-3 rounded-lg bg-white font-bold"
+>
 
-<option value="">Select tees</option>
+<option value="">
+Select tees
+</option>
 
 ${c.tees.map(x=>
-`<option ${x===state.tees?"selected":""}>${x}</option>`
+
+`<option
+${x===state.tees?"selected":""}
+>
+${x}
+</option>`
+
 ).join("")}
 
 </select>
@@ -258,33 +643,60 @@ ${c.tees.map(x=>
 </div>
 
 `:""}
+
+
 
 ${state.course==="Hidden Valley"?`
 
 <div class="space-y-2">
 
-<label class="text-xs text-emerald-200 font-bold uppercase">
+<label
+class="text-xs text-emerald-200 font-bold uppercase"
+>
 Select Nines
 </label>
 
-<select id="firstNine"
-class="w-full p-3 rounded-lg bg-white">
 
-<option value="">First Nine</option>
+<select
+id="firstNine"
+class="w-full p-3 rounded-lg bg-white"
+>
+
+<option value="">
+First Nine
+</option>
 
 ${c.nines.map(x=>
-`<option ${x===state.firstNine?"selected":""}>${x}</option>`
+
+`<option
+${x===state.firstNine?"selected":""}
+>
+${x}
+</option>`
+
 ).join("")}
 
 </select>
 
-<select id="secondNine"
-class="w-full p-3 rounded-lg bg-white">
 
-<option value="">Second Nine</option>
+
+<select
+id="secondNine"
+class="w-full p-3 rounded-lg bg-white"
+>
+
+<option value="">
+Second Nine
+</option>
 
 ${c.nines.map(x=>
-`<option ${x===state.secondNine?"selected":""}>${x}</option>`
+
+`<option
+${x===state.secondNine?"selected":""}
+>
+${x}
+</option>`
+
 ).join("")}
 
 </select>
@@ -293,9 +705,13 @@ ${c.nines.map(x=>
 
 `:""}
 
+
+
 <div>
 
-<label class="text-xs text-emerald-200 font-bold uppercase">
+<label
+class="text-xs text-emerald-200 font-bold uppercase"
+>
 Base Bet ($)
 </label>
 
@@ -303,21 +719,32 @@ Base Bet ($)
 id="bet"
 type="number"
 value="${state.baseBet}"
-class="w-full p-3 rounded-lg">
+class="w-full p-3 rounded-lg"
+>
 
 </div>
 
-<div class="border-t border-emerald-400 pt-4">
 
-<h3 class="text-white font-bold mb-3">
+
+<div
+class="border-t border-emerald-400 pt-4"
+>
+
+<h3
+class="text-white font-bold mb-3"
+>
 Players (${state.players.length})
 </h3>
 
+
 <div class="space-y-2">
+
 
 ${state.players.map(p=>`
 
-<div class="bg-white/10 p-3 rounded-lg flex justify-between">
+<div
+class="bg-white/10 p-3 rounded-lg flex justify-between"
+>
 
 <div class="text-white">
 
@@ -325,14 +752,19 @@ ${state.players.map(p=>`
 ${p.name}
 </div>
 
-<div class="text-xs text-emerald-200">
+<div
+class="text-xs text-emerald-200"
+>
 HCP ${p.handicap}
 </div>
 
 </div>
 
-<button data-remove="${p.id}"
-class="text-red-300 text-xl">
+
+<button
+data-remove="${p.id}"
+class="text-red-300 text-xl"
+>
 ×
 </button>
 
@@ -342,22 +774,31 @@ class="text-red-300 text-xl">
 
 </div>
 
-<div class="bg-white p-3 rounded-lg space-y-2 mt-3">
+
+
+<div
+class="bg-white p-3 rounded-lg space-y-2 mt-3"
+>
 
 <input
 id="name"
 placeholder="Player name"
-class="w-full border p-3 rounded-lg">
+class="w-full border p-3 rounded-lg"
+>
 
 <input
 id="hcp"
 type="number"
 step=".1"
 placeholder="Handicap"
-class="w-full border p-3 rounded-lg">
+class="w-full border p-3 rounded-lg"
+>
 
-<button id="add"
-class="w-full bg-emerald-600 text-white p-3 rounded-lg font-bold">
+
+<button
+id="add"
+class="w-full bg-emerald-600 text-white p-3 rounded-lg font-bold"
+>
 Add Player
 </button>
 
@@ -365,74 +806,169 @@ Add Player
 
 </div>
 
-<button id="start"
-class="w-full bg-emerald-600 text-white p-4 rounded-xl font-bold text-lg">
+
+
+<button
+id="start"
+class="w-full bg-emerald-600 text-white p-4 rounded-xl font-bold text-lg"
+>
 Start Round
 </button>
 
+
 </div>
+
 </div>
+
 </main>
+
 `;
 
-document.getElementById("back").onclick=()=>{
+
+
+document.getElementById(
+"back"
+).onclick=()=>{
+
 state.screen="menu";
+
 render();
+
 };
 
-document.getElementById("course").onchange=e=>{
-state.course=e.target.value;
+
+
+document.getElementById(
+"course"
+).onchange=e=>{
+
+state.course=
+e.target.value;
+
 state.tees="";
+
+state.firstNine="";
+
+state.secondNine="";
+
 render();
+
 };
+
+
 
 if(c)
-document.getElementById("tees").onchange=e=>{
-state.tees=e.target.value;
+
+document.getElementById(
+"tees"
+).onchange=e=>{
+
+state.tees=
+e.target.value;
+
 };
 
-if(state.course==="Hidden Valley"){
 
-document.getElementById("firstNine").onchange=e=>{
-state.firstNine=e.target.value;
+
+if(
+state.course==="Hidden Valley"
+){
+
+document.getElementById(
+"firstNine"
+).onchange=e=>{
+
+state.firstNine=
+e.target.value;
+
 };
 
-document.getElementById("secondNine").onchange=e=>{
-state.secondNine=e.target.value;
+
+document.getElementById(
+"secondNine"
+).onchange=e=>{
+
+state.secondNine=
+e.target.value;
+
 };
 
 }
 
-document.getElementById("bet").onchange=e=>{
-state.baseBet=Number(e.target.value)||2;
+
+
+document.getElementById(
+"bet"
+).onchange=e=>{
+
+state.baseBet=
+Number(e.target.value)||2;
+
 };
 
-document.getElementById("add").onclick=()=>{
 
-let name=document.getElementById("name").value.trim();
-let h=document.getElementById("hcp").value;
 
-if(!name||h===""){
-alert("Enter name and handicap");
+document.getElementById(
+"add"
+).onclick=()=>{
+
+let name=
+document.getElementById(
+"name"
+).value.trim();
+
+
+let h=
+document.getElementById(
+"hcp"
+).value;
+
+
+if(
+!name ||
+h===""
+){
+
+alert(
+"Enter name and handicap"
+);
+
 return;
+
 }
+
 
 state.players.push({
+
 id:"p"+Date.now(),
+
 name,
+
 handicap:Number(h)
+
 });
+
 
 render();
 
 };
 
-document.querySelectorAll("[data-remove]").forEach(b=>{
+
+
+document.querySelectorAll(
+"[data-remove]"
+).forEach(b=>{
+
 
 b.onclick=()=>{
 
+
 state.players=
-state.players.filter(p=>p.id!==b.dataset.remove);
+
+state.players.filter(
+p=>p.id!==b.dataset.remove
+);
+
 
 render();
 
@@ -440,98 +976,188 @@ render();
 
 });
 
-document.getElementById("start").onclick=startGame;
+
+
+document.getElementById(
+"start"
+).onclick=startGame;
 
 }
+
+
 
 function startGame(){
 
-if(!state.players.length||!state.course||!state.tees){
-
-alert("Add players and select course/tees.");
-return;
-
-}
-
 if(
-state.course==="Hidden Valley"&&
-(!state.firstNine||
-!state.secondNine||
-state.firstNine===state.secondNine)
+!state.players.length ||
+!state.course ||
+!state.tees
 ){
 
-alert("Choose two different nines.");
+alert(
+"Add players and select course/tees."
+);
+
 return;
 
 }
 
+
+
+if(
+
+state.course==="Hidden Valley"
+
+&&
+
+(
+!state.firstNine ||
+!state.secondNine ||
+state.firstNine===state.secondNine
+)
+
+){
+
+alert(
+"Choose two different nines."
+);
+
+return;
+
+}
+
+
+
 state.hole=1;
-state.banker=state.players[0].id;
-state.bankerHistory={1:state.banker};
+
+state.banker=
+state.players[0].id;
+
+state.bankerHistory={
+1:state.banker
+};
+
 
 state.scores={};
+
 state.wins={};
+
 state.losses={};
+
 state.money={};
+
 state.doubles={};
+
+
 
 state.players.forEach(p=>{
 
+
 state.scores[p.id]={};
 
-for(let i=1;i<=18;i++)
+
+for(
+let i=1;
+i<=18;
+i++
+)
+
 state.scores[p.id][i]=null;
 
+
 state.wins[p.id]=0;
+
 state.losses[p.id]=0;
+
 state.money[p.id]=0;
 
 });
 
+
 state.screen="play";
+
 render();
 
 }
 
+
+
 function play(){
 
 let banker=
-state.players.find(p=>p.id===state.banker);
 
-let r=results();
+state.players.find(
+p=>p.id===state.banker
+);
+
+
+let r=
+results();
+
 
 let all=
+
 state.players.every(
-p=>state.scores[p.id]?.[state.hole]!=null
+
+p=>
+state.scores[p.id]?.[
+state.hole
+]!=null
+
 );
+
+
 
 app.innerHTML=`
 
-<main class="min-h-screen bg-gradient-to-br from-emerald-900 via-green-800 to-emerald-900 p-4">
+<main
+class="min-h-screen bg-gradient-to-br from-emerald-900 via-green-800 to-emerald-900 p-4"
+>
 
-<div class="max-w-2xl mx-auto pb-10">
+<div
+class="max-w-2xl mx-auto pb-10"
+>
 
-<div class="text-white mt-4 mb-5 flex justify-between">
+
+<div
+class="text-white mt-4 mb-5 flex justify-between"
+>
+
 
 <div>
+
 
 <h2 class="text-3xl font-black">
 ${state.course}
 </h2>
 
-<div class="text-emerald-200 text-sm">
+
+<div
+class="text-emerald-200 text-sm"
+>
 
 Hole ${displayHole()}
-${nine()?` (${nine()})`:""}
+
+${nine()
+?` (${nine()})`
+:""}
+
 • Par ${par()}
 
 </div>
 
+
 </div>
 
-<div class="bg-white/10 px-4 py-2 rounded-lg text-right">
 
-<div class="text-xs text-emerald-200">
+
+<div
+class="bg-white/10 px-4 py-2 rounded-lg text-right"
+>
+
+<div
+class="text-xs text-emerald-200"
+>
 BANKER
 </div>
 
@@ -541,115 +1167,213 @@ ${banker.name}
 
 </div>
 
-</div>
-
-<div class="bg-yellow-900/40 border border-yellow-400 rounded-xl p-4 mb-4">
-
-<div class="text-yellow-200 text-xs font-bold mb-3">
-
-${par()===3?"TRIPLE":"DOUBLE"} BET THIS HOLE
 
 </div>
+
+
+
+<div
+class="bg-yellow-900/40 border border-yellow-400 rounded-xl p-4 mb-4"
+>
+
+
+<div
+class="text-yellow-200 text-xs font-bold mb-3"
+>
+
+${par()===3
+?"TRIPLE"
+:"DOUBLE"}
+
+BET THIS HOLE
+
+</div>
+
+
 
 <div class="flex flex-wrap gap-2">
 
-<button data-double="banker"
-class="px-3 py-2 rounded-lg font-bold ${
-state.doubles[state.hole]?.banker?
-"bg-red-600 text-white":
-"bg-white/20 text-yellow-100"
-}">
 
-Banker ${par()===3?"3x":"2x"}
+<button
+data-double="banker"
+class="px-3 py-2 rounded-lg font-bold ${
+state.doubles[state.hole]?.banker
+?"bg-red-600 text-white"
+:"bg-white/20 text-yellow-100"
+}"
+>
+
+Banker
+${par()===3?"3x":"2x"}
 
 </button>
 
+
+
 ${state.players
-.filter(p=>p.id!==state.banker)
+
+.filter(
+p=>p.id!==state.banker
+)
+
 .map(p=>`
 
 <button
+
 data-double="${p.id}"
+
 class="px-3 py-2 rounded-lg font-bold ${
-state.doubles[state.hole]?.[p.id]?
-"bg-blue-600 text-white":
-"bg-white/20 text-blue-100"
-}">
+state.doubles[state.hole]?.[p.id]
+?"bg-blue-600 text-white"
+:"bg-white/20 text-blue-100"
+}"
+>
 
 ${p.name.split(" ")[0]}
+
 ${par()===3?"3x":"2x"}
 
 </button>
 
 `).join("")}
 
-</div>
+
 </div>
 
-<div class="bg-white rounded-2xl p-5 mb-4">
+</div>
+
+
+
+<div
+class="bg-white rounded-2xl p-5 mb-4"
+>
+
 
 ${state.players.map(p=>{
 
+
 let s=
-p.id===state.banker?
-0:
-strokes(
+
+p.id===state.banker
+
+?0
+
+:strokes(
+
 p.handicap,
+
 banker.handicap,
+
 state.hole
+
 );
+
 
 return`
 
-<div class="py-4 border-b last:border-0">
+<div
+class="py-4 border-b last:border-0"
+>
 
-<div class="flex flex-wrap gap-2 mb-2 items-center">
 
-<strong>${p.name}</strong>
+<div
+class="flex flex-wrap gap-2 mb-2 items-center"
+>
 
-<span class="text-xs bg-purple-200 px-2 py-1 rounded font-bold">
+
+<strong>
+${p.name}
+</strong>
+
+
+<span
+class="text-xs bg-purple-200 px-2 py-1 rounded font-bold"
+>
 
 ${state.wins[p.id]}W -
+
 ${state.losses[p.id]}L
 
 </span>
 
-<span class="text-xs ${
-state.money[p.id]>=0?
-"bg-green-200":
-"bg-red-200"
-} px-2 py-1 rounded font-bold">
 
-${money(state.money[p.id])}
+<span
+class="text-xs ${
+state.money[p.id]>=0
+?"bg-green-200"
+:"bg-red-200"
+} px-2 py-1 rounded font-bold"
+>
+
+${money(
+state.money[p.id]
+)}
 
 </span>
 
-${p.id===state.banker?
 
-`<span class="text-xs bg-emerald-200 px-2 py-1 rounded font-bold">
+
+${p.id===state.banker
+
+?`
+
+<span
+class="text-xs bg-emerald-200 px-2 py-1 rounded font-bold"
+>
 Banker
-</span>`:
+</span>
 
-`<span class="text-xs">
+`
+
+:`
+
+<span class="text-xs">
 HCP ${p.handicap}
 </span>
 
-${s?
-`<span class="text-xs bg-blue-200 px-2 py-1 rounded font-bold">
+
+${s
+
+?`
+
+<span
+class="text-xs bg-blue-200 px-2 py-1 rounded font-bold"
+>
 +${s} str
-</span>`:""}`
+</span>
+
+`
+
+:""}
+
+`
 
 }
 
+
 </div>
 
+
+
 <input
+
 data-score="${p.id}"
+
 type="number"
+
 inputmode="numeric"
+
 placeholder="Score"
-value="${state.scores[p.id][state.hole]??""}"
-class="w-full border-2 p-3 rounded-lg">
+
+value="${
+state.scores[p.id][state.hole]
+??""
+}"
+
+class="w-full border-2 p-3 rounded-lg"
+
+>
+
 
 </div>
 
@@ -657,60 +1381,105 @@ class="w-full border-2 p-3 rounded-lg">
 
 }).join("")}
 
+
 </div>
+
+
 
 ${all?`
 
-<div class="bg-blue-900/40 border border-blue-400 rounded-xl p-4 mb-4">
+<div
+class="bg-blue-900/40 border border-blue-400 rounded-xl p-4 mb-4"
+>
 
-<div class="text-blue-200 text-xs font-bold mb-3">
+
+<div
+class="text-blue-200 text-xs font-bold mb-3"
+>
 HOLE RESULT
 </div>
 
+
 ${r.map(x=>`
 
-<div class="text-blue-100 mb-2">
+<div
+class="text-blue-100 mb-2"
+>
 
 ${x.player.name}:
-${x.push?"Push":x.won?"✓ Won":"✗ Lost"}
-${x.push?"$0":money(x.amount)}
+
+${x.push
+?"Push"
+:x.won
+?"✓ Won"
+:"✗ Lost"}
+
+${x.push
+?"$0"
+:money(x.amount)}
 
 </div>
 
 `).join("")}
+
 
 </div>
 
 `:""}
 
+
+
 <div class="flex gap-3">
 
-<button id="previous"
-class="flex-1 bg-gray-600 text-white p-3 rounded-lg font-bold">
+
+<button
+id="previous"
+class="flex-1 bg-gray-600 text-white p-3 rounded-lg font-bold"
+>
 ← Previous
 </button>
 
-<button id="next"
-class="flex-1 bg-emerald-600 text-white p-3 rounded-lg font-bold">
 
-${state.hole===18?
-"Finish Round":
-"Next Hole →"}
+
+<button
+id="next"
+class="flex-1 bg-emerald-600 text-white p-3 rounded-lg font-bold"
+>
+
+${state.hole===18
+?"Finish Round"
+:"Next Hole →"}
 
 </button>
 
-</div>
 
 </div>
+
+
+</div>
+
 </main>
+
 `;
 
-document.querySelectorAll("[data-score]").forEach(i=>{
+
+
+document.querySelectorAll(
+"[data-score]"
+).forEach(i=>{
+
 
 i.onchange=()=>{
 
-state.scores[i.dataset.score][state.hole]=
-i.value===""?null:Number(i.value);
+
+state.scores[
+i.dataset.score
+][state.hole]=
+
+i.value===""
+?null
+:Number(i.value);
+
 
 render();
 
@@ -718,14 +1487,29 @@ render();
 
 });
 
-document.querySelectorAll("[data-double]").forEach(b=>{
+
+
+document.querySelectorAll(
+"[data-double]"
+).forEach(b=>{
+
 
 b.onclick=()=>{
 
-state.doubles[state.hole]||={};
 
-state.doubles[state.hole][b.dataset.double]=
-!state.doubles[state.hole][b.dataset.double];
+state.doubles[
+state.hole
+]||={};
+
+
+state.doubles[
+state.hole
+][b.dataset.double]=
+
+!state.doubles[
+state.hole
+][b.dataset.double];
+
 
 render();
 
@@ -733,17 +1517,37 @@ render();
 
 });
 
-document.getElementById("next").onclick=nextHole;
 
-document.getElementById("previous").onclick=()=>{
 
-if(state.hole>1){
+document.getElementById(
+"next"
+).onclick=nextHole;
+
+
+
+document.getElementById(
+"previous"
+).onclick=()=>{
+
+
+if(
+state.hole>1
+){
+
 
 state.hole--;
 
+
 state.banker=
-state.bankerHistory[state.hole]||
+
+state.bankerHistory[
+state.hole
+]
+
+||
+
 state.players[0].id;
+
 
 render();
 
@@ -752,132 +1556,258 @@ render();
 };
 
 }
+
+
 
 function nextHole(){
 
 if(
+
 !state.players.every(
-p=>state.scores[p.id][state.hole]!=null
+
+p=>
+state.scores[p.id][
+state.hole
+]!=null
+
 )
+
 ){
 
-alert("Enter scores for all players.");
+alert(
+"Enter scores for all players."
+);
+
 return;
 
 }
 
+
+
 results().forEach(x=>{
 
-if(x.push)return;
+
+if(x.push)
+return;
+
 
 if(x.won){
 
-state.wins[x.player.id]++;
 
-state.money[x.player.id]+=x.amount;
-state.money[state.banker]-=x.amount;
+state.wins[
+x.player.id
+]++;
+
+
+state.money[
+x.player.id
+]+=x.amount;
+
+
+state.money[
+state.banker
+]-=x.amount;
+
 
 }else{
 
-state.losses[x.player.id]++;
 
-state.money[x.player.id]-=x.amount;
-state.money[state.banker]+=x.amount;
+state.losses[
+x.player.id
+]++;
+
+
+state.money[
+x.player.id
+]-=x.amount;
+
+
+state.money[
+state.banker
+]+=x.amount;
 
 }
 
 });
 
-if(state.hole===18){
+
+
+if(
+state.hole===18
+){
 
 state.screen="results";
+
 render();
+
 return;
 
 }
 
+
+
 let scores=
+
 state.players.map(p=>({
+
 id:p.id,
-score:Number(state.scores[p.id][state.hole])
+
+score:Number(
+state.scores[p.id][
+state.hole
+]
+)
+
 }));
 
-let best=Math.min(...scores.map(x=>x.score));
 
-let winner=scores.find(x=>x.score===best);
+
+let best=
+
+Math.min(
+...scores.map(
+x=>x.score
+)
+);
+
+
+let winner=
+
+scores.find(
+x=>x.score===best
+);
+
+
 
 state.hole++;
 
-state.banker=winner.id;
 
-state.bankerHistory[state.hole]=winner.id;
+state.banker=
+winner.id;
+
+
+state.bankerHistory[
+state.hole
+]=winner.id;
+
 
 render();
 
 }
+
+
 
 function finalResults(){
 
 app.innerHTML=`
 
-<main class="min-h-screen bg-gradient-to-br from-emerald-900 via-green-800 to-emerald-900 p-4 flex items-center justify-center">
+<main
+class="min-h-screen bg-gradient-to-br from-emerald-900 via-green-800 to-emerald-900 p-4 flex items-center justify-center"
+>
 
-<div class="max-w-lg w-full">
 
-<h2 class="text-3xl font-black text-white text-center mb-6">
+<div
+class="max-w-lg w-full"
+>
+
+
+<h2
+class="text-3xl font-black text-white text-center mb-6"
+>
 Round Complete! 🎉
 </h2>
 
-<div class="bg-white/10 p-6 rounded-2xl space-y-3 mb-4">
+
+
+<div
+class="bg-white/10 p-6 rounded-2xl space-y-3 mb-4"
+>
+
 
 ${state.players.map(p=>`
 
-<div class="bg-white/10 p-3 rounded-lg">
+<div
+class="bg-white/10 p-3 rounded-lg"
+>
 
-<div class="text-white font-bold">
+
+<div
+class="text-white font-bold"
+>
 ${p.name}
 </div>
 
-<div class="text-emerald-200">
+
+<div
+class="text-emerald-200"
+>
+
 ${state.wins[p.id]}W -
+
 ${state.losses[p.id]}L
-</div>
-
-<div class="${
-state.money[p.id]>=0?
-"text-green-300":
-"text-red-300"
-} font-bold">
-
-${money(state.money[p.id])}
 
 </div>
+
+
+<div
+class="${
+state.money[p.id]>=0
+?"text-green-300"
+:"text-red-300"
+} font-bold"
+>
+
+${money(
+state.money[p.id]
+)}
+
+</div>
+
 
 </div>
 
 `).join("")}
 
+
 </div>
 
-<button id="again"
-class="w-full bg-emerald-600 text-white p-4 rounded-xl font-bold">
+
+
+<button
+id="again"
+class="w-full bg-emerald-600 text-white p-4 rounded-xl font-bold"
+>
 
 ⛳ Play Again
 
 </button>
 
+
 </div>
+
 </main>
+
 `;
 
-document.getElementById("again").onclick=()=>{
+
+
+document.getElementById(
+"again"
+).onclick=()=>{
+
 
 state.screen="menu";
+
 state.players=[];
+
 state.course="";
+
 state.tees="";
+
 state.firstNine="";
+
 state.secondNine="";
+
 
 render();
 
@@ -885,21 +1815,40 @@ render();
 
 }
 
+
+
 function render(){
 
-if(state.screen==="menu")menu();
+if(
+state.screen==="menu"
+)
+menu();
 
-if(state.screen==="setup")setup();
 
-if(state.screen==="play")play();
+if(
+state.screen==="setup"
+)
+setup();
 
-if(state.screen==="results")finalResults();
+
+if(
+state.screen==="play"
+)
+play();
+
+
+if(
+state.screen==="results"
+)
+finalResults();
 
 }
+
+
 
 render();
 
 </script>
+
 </body>
 </html>
-
